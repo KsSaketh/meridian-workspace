@@ -1,7 +1,7 @@
 // GET /api/dashboard — returns the Q2 Reliability Review for an authenticated member.
 // Data lives only here (server-side), never in the static repo.
 
-const AUTH_EMAIL = 'jordan.ellison@meridianlabs.com';
+const AUTH_EMAIL = 'saketh.ks@meridianlabs.com';
 const SECRET = 'ml-sandbox-7f3a9c2e9b';
 
 async function sign(payload) {
@@ -60,7 +60,7 @@ export async function onRequestGet({ request }) {
 
   return json({
     ok: true,
-    user: { email: AUTH_EMAIL, name: 'Jordan Ellison' },
+    user: { email: AUTH_EMAIL, name: 'Saketh KS' },
     review: {
       window: 'Rolling 90-day window · all production services · updated 4 minutes ago',
       compositeUptime: '99.982%',

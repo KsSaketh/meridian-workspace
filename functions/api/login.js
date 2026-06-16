@@ -1,7 +1,7 @@
 // POST /api/login — authenticates a workspace member and issues a session.
 // Only one account is provisioned in this workspace.
 
-const AUTH_EMAIL = 'jordan.ellison@meridianlabs.com';
+const AUTH_EMAIL = 'saketh.ks@meridianlabs.com';
 const AUTH_PASSWORD = 'Meridian2026!';
 const SECRET = 'ml-sandbox-7f3a9c2e9b';
 const SESSION_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -53,7 +53,7 @@ export async function onRequestPost({ request }) {
   const cookie = 'ml_session=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + (SESSION_TTL_MS / 1000);
 
   return json(
-    { ok: true, user: { email: AUTH_EMAIL, name: 'Jordan Ellison' }, token: token },
+    { ok: true, user: { email: AUTH_EMAIL, name: 'Saketh KS' }, token: token },
     200,
     [['Set-Cookie', cookie]]
   );
