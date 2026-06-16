@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Q2 Reliability Review · Meridian Labs Workspace</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  .sub { color: var(--muted); font-size: 13px; }
+  .who { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#5b8cff,#9a7bff); display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .page { padding: 26px 0 10px; }
+  .crumb { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+  .h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .h h1 { font-size: 24px; margin: 0 0 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 22px 0; }
+  .kpi .label { color: var(--muted); font-size: 12.5px; }
+  .kpi .val { font-size: 28px; font-weight: 750; margin: 6px 0 4px; }
+  .kpi .delta { font-size: 12px; }
+  .up { color: var(--ok); } .down { color: var(--bad); }
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .sec h3 { font-size: 14px; margin: 0 0 12px; }
+  .inc { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .inc .t { font-size: 13.5px; } .inc .m { color: var(--muted); font-size: 12px; }
+  #loading { padding: 60px 0; text-align: center; color: var(--muted); }
+  #app { display: none; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(152,162,189,.3); border-top-color: var(--muted); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2,1fr); } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <div class="left">
+      <div class="brandrow">
+        <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 18V6l6 7 3-4 3 4 6-7v12" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="brandname">Meridian Labs</span>
+      </div>
+      <nav class="navlinks">
+        <a href="/dashboard">Home</a>
+        <a href="/dashboard">Dashboards</a>
+        <a href="/dashboard">Projects</a>
+        <a href="/dashboard">Incidents</a>
+      </nav>
+    </div>
+    <div class="who"><span class="avatar" id="ava">M</span><span id="whoami">member</span></div>
+  </header>
+
+  <div class="container page">
+    <div id="loading"><span class="spinner"></span>Loading your workspace…</div>
+
+    <div id="app">
+      <div class="crumb">Dashboards / Reliability / <strong>Q2 Reliability Review</strong></div>
+      <div class="h">
+        <div>
+          <h1>Q2 Reliability Review</h1>
+          <div class="sub" id="window">Rolling 90-day window · all production services</div>
+        </div>
+        <span class="tag ok">● Live</span>
+      </div>
+
+      <div class="kpis">
+        <div class="card kpi"><div class="label">Composite uptime</div><div class="val" id="k-uptime">—</div><div class="delta up">▲ 0.014% vs Q1</div></div>
+        <div class="card kpi"><div class="label">Open incidents</div><div class="val" id="k-incidents">—</div><div class="delta down">▲ 1 vs last week</div></div>
+        <div class="card kpi"><div class="label">Mean time to recovery</div><div class="val" id="k-mttr">—</div><div class="delta up">▼ 9m vs Q1</div></div>
+        <div class="card kpi"><div class="label">Error budget left</div><div class="val" id="k-budget">—</div><div class="delta up">▲ 5%</div></div>
+      </div>
+
+      <div class="cols">
+        <div class="card sec">
+          <h3>Service uptime (Q2)</h3>
+          <table>
+            <thead><tr><th>Service</th><th>Uptime</th><th>p95 latency</th><th>Status</th></tr></thead>
+            <tbody id="svc"></tbody>
+          </table>
+        </div>
+        <div class="card sec">
+          <h3 id="inc-h">Open incidents</h3>
+          <div id="incidents"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <a href="/dashboard">Status</a><a href="/dashboard">Security</a><a href="/dashboard">Privacy</a>
+    <span>© 2026 Meridian Labs, Inc.</span>
+  </footer>
+
+  <script>
+    (function () {
+      function tag(status) {
+        var s = (status || '').toLowerCase();
+        if (s === 'healthy' || s === 'resolving') return 'ok';
+        if (s === 'identified') return 'bad';
+        return 'warn';
+      }
+      fetch('/api/dashboard', { credentials: 'same-origin', headers: { 'accept': 'application/json' } })
+        .then(function (r) {
+          if (r.status === 401) { window.location.replace('/login'); return null; }
+          return r.json();
+        })
+        .then(function (data) {
+          if (!data || !data.ok) { window.location.replace('/login'); return; }
+          var u = data.user || {}; var rv = data.review || {};
+          document.getElementById('whoami').textContent = u.email || 'member';
+          document.getElementById('ava').textContent = ((u.email || 'M')[0] || 'M').toUpperCase();
+          if (rv.window) document.getElementById('window').textContent = rv.window;
+          document.getElementById('k-uptime').textContent = rv.compositeUptime || '—';
+          document.getElementById('k-incidents').textContent = (rv.openIncidents != null ? rv.openIncidents : '—');
+          document.getElementById('k-mttr').textContent = rv.mttr || '—';
+          document.getElementById('k-budget').textContent = rv.errorBudgetLeft || '—';
+
+          var svc = document.getElementById('svc');
+          (rv.services || []).forEach(function (s) {
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td>' + s.name + '</td><td>' + s.uptime + '</td><td>' + s.p95 + '</td><td><span class="tag ' + tag(s.status) + '">' + s.status + '</span></td>';
+            svc.appendChild(tr);
+          });
+
+          document.getElementById('inc-h').textContent = 'Open incidents (' + (rv.openIncidents != null ? rv.openIncidents : (rv.incidents || []).length) + ')';
+          var inc = document.getElementById('incidents');
+          (rv.incidents || []).forEach(function (it) {
+            var d = document.createElement('div');
+            d.className = 'inc';
+            d.innerHTML = '<div><div class="t">' + it.id + ' · ' + it.title + '</div><div class="m">' + it.meta + '</div></div><span class="tag ' + tag(it.state) + '">' + it.state + '</span>';
+            inc.appendChild(d);
+          });
+
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('app').style.display = 'block';
+        })
+        .catch(function () { window.location.replace('/login'); });
+    })();
+  </script>
+</body>
+</html>
